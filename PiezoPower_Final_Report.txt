@@ -1,0 +1,1558 @@
+     PiezoPower
+ENGR 301 — Final Research Report
+               Lillie Vaks
+
+    New Jersey Institute of Technology
+
+           December 22, 2026
+
+
+
+
+                    1
+
+
+Table of contents
+1. Project summary......................................................................................................................................................4
+2. Introduction..............................................................................................................................................................5
+3. Exploratory Data Analysis.......................................................................................................................................6
+    3.1 Exploratory Data Analysis...................................................................................................................................6
+       Dataset and Variable Description.........................................................................................................................6
+          T01 — Dataset quality and missing values......................................................................................................6
+          Primary predictor variables and units..............................................................................................................6
+    3.2 Preprocessing......................................................................................................................................................7
+       Physics-Based Feature Engineering and Data Preprocessing............................................................................7
+       Data Partitioning and Leakage Prevention...........................................................................................................8
+    3.3 Exploratory data analysis....................................................................................................................................8
+       T00 — Data partitioning and leakage prevention.................................................................................................8
+       3.3 Physics-based feature engineering and EDA — 5%......................................................................................9
+          T02 — Descriptive statistics and feature distributions.....................................................................................9
+          F01 — Target distribution..............................................................................................................................10
+          T03 — Correlations between material properties and target.........................................................................10
+          F02 — Mechanical-property correlations.......................................................................................................11
+          T25 — Target skewness, variability and extreme values..............................................................................11
+          F12 — Predictor correlations.........................................................................................................................12
+          T04 — Hypothesis testing and statistical significance...................................................................................12
+    3.4 Plots and tables.................................................................................................................................................13
+4. Modeling, Results and Discussion — 40%..........................................................................................................14
+    4.1 Experiments and model architectures — 5%....................................................................................................14
+    Historical 19 configurations — presentation record (not a new 19-model run).......................................................14
+       Historical model configurations (presentation record)........................................................................................14
+       T21 — Historical model performance verification...............................................................................................15
+       T05 — Regression accuracy, generalization and runtime................................................................................. 15
+       T06 — Best tested hyperparameter configurations............................................................................................16
+       F03 — Training and validation errors.................................................................................................................16
+    4.2 Reproducibility — 4%........................................................................................................................................16
+       Recorded execution environment.......................................................................................................................17
+    4.3 Model selection and tradeoffs — 3%................................................................................................................17
+       T07 — Predictive contribution of feature groups................................................................................................17
+       F04 — Feature comparison................................................................................................................................18
+    Feature attribution — supplementary......................................................................................................................18
+       T22 — Feature importance and model interpretation.........................................................................................18
+       F11 — Feature importance.................................................................................................................................19
+    4.4 Engineering judgment — 2%.............................................................................................................................19
+    4.5 Hyperparameter tuning......................................................................................................................................20
+       T26 — Performance improvements through hyperparameter tuning.................................................................20
+       T08 — Regularization and model complexity (nonzero coefficients).................................................................21
+       F05 — Regularization paths...............................................................................................................................21
+       T09 — PCA and retained variance.....................................................................................................................21
+       F06 — Principal component analysis.................................................................................................................22
+       T10 — Feature contributions to principal components.......................................................................................22
+    4.6 Overfitting — 4%...............................................................................................................................................23
+       F07 — Residual analysis....................................................................................................................................23
+       T11 — Prediction errors across response ranges..............................................................................................23
+       F13 — Actual versus predicted values...............................................................................................................24
+
+
+                                                                                     2
+
+
+      T29 — Actual versus predicted reserved-set responses................................................................................... 24
+      T27 — Training, validation and reserved-set generalization..............................................................................25
+   4.7 Evaluation metrics — 4%..................................................................................................................................25
+      T12 — Classification accuracy, precision and recall..........................................................................................25
+   4.8 Results — 4%....................................................................................................................................................25
+   4.9 Analysis and interpretation — 5%.....................................................................................................................26
+      T13 — Extrapolation to exceptional material responses....................................................................................26
+      F08 — Extrapolation...........................................................................................................................................27
+      T14 — Candidate screening and recovery efficiency.........................................................................................27
+      F09 — Candidate screening...............................................................................................................................28
+   Candidate-level rediscovery and independent scientific context............................................................................28
+      T23 — Recovery of exceptional materials..........................................................................................................28
+      T24 — Reference materials and physical properties.........................................................................................29
+   4.10 Engineering conclusions and confidence — 3%.............................................................................................30
+   4.11 Limitations and improvements — 2%..............................................................................................................30
+      T15 — Physical properties of exceptional materials..........................................................................................31
+      T16 — Lead content and piezoelectric response...............................................................................................32
+      T17 — Electrical properties and estimated generated power............................................................................32
+      F10 — Electrical power comparison...................................................................................................................32
+      F14 — Electrical equivalent circuit.....................................................................................................................33
+   Supplementary directional CNN and physics constraints (separate tensor-eligible population)............................33
+   4.12 Supplementary CNN and Physics-Based Investigation..................................................................................33
+      F15 — Directional compliance maps..................................................................................................................34
+         CNN Architecture and Physics-Based Regression........................................................................................34
+         T28 — CNN and conventional regression performance................................................................................35
+         F16 — CNN model comparison.....................................................................................................................35
+         CNN Results and Engineering Interpretation.................................................................................................35
+5. Conclusions and Future Work..............................................................................................................................37
+   5.2 Next experiment — 3%.....................................................................................................................................37
+   5.3 Open questions — 2%......................................................................................................................................37
+   5.4 Dataset improvement........................................................................................................................................38
+6. Figures, Visuals and References..........................................................................................................................39
+   Figure inventory.......................................................................................................................................................39
+   6.2 Tables................................................................................................................................................................39
+      Table inventory...................................................................................................................................................39
+   6.4 Scholarly citations..............................................................................................................................................40
+References..................................................................................................................................................................40
+
+
+
+
+                                                                                      3
+
+
+1. Project summary
+Inspired by energy-harvesting infrastructure overseas, my initial research explored whether
+piezoelectricity could be harnessed in an environmentally sustainable and economically viable manner.
+The pursuit of sustainability is increasingly important to science and engineering, particularly in mitigating
+the effects of global warming and having more renewable sustainable energy in the future. After
+exploring datasets with Professor Tuchinda this reasearch evolved into understanding the materials
+themselves and wheather machine learning models could help identify the most effective peizo-
+conductors. Using the NIST JARVIS-DFT dataset, consisting of 4,809 material records and 63 features, I
+examined the relationships between chemical composition, crystal structure, and electrical, mechanical,
+and thermodynamic properties. 1,534 physically eligible labeled records were selected for modeling.
+My initial investigation explored 19 model configurations. Subsequent research incorporated course
+concepts, including EDA, Ridge and Lasso regression, SVR, KNN, Random Forest, logistic regression,
+Naive Bayes, SVM classification, and PCA. Rather than pursuing the most accurate or complex model, I
+wanted to understand why certain approaches performed better and which material properties provided
+the most useful predictive information. Additionally adding more features does not improve predictions.
+Albeit piezoelectic materials have multiple interacting properties and a model that recognizes similarities
+between known materials may stuggle when presented with something different. Another major insight
+was using was learning which material properties provide the most useful information for predicting
+piezoelectric response, and finding machine learning models for that insight.
+The historical mechanical-feature RBF SVR achieved a cross-validation MAE of 26.58 pC/N compared
+with a median baseline of 28.77 pC/N. When attempting to predict very high values, Ridge regression
+recovered 89.5% of materials exceeding 400 pC/N while screening approximately 50% of the candidates.
+PCA reduced 10 of them down to 7 and although some of the variance was lost (5%), the models were
+not worse. These findings suggest that machine learning may be more useful for prioritizing promising
+materials than accurately predicting exceptionally high piezoelectric responses.
+Overall my greatest takeaway is in understanding the limitations of certain machine learning techniques
+and how to critically analyze results to understand what they mean. Just like picking a good engineering
+part for a project, I know now that it’s important to pick a good algorithm for the problem at hand and
+understand its strengths, weaknesses, and trade-offs because it can greatly impact what results you get.
+
+
+
+
+                                                      4
+
+
+2. Introduction
+The primary goal of this reasearch is to develop models to predict the piezoelectric charge response as a
+function of material composition using machine learning techniques with the aim of aiding researchers,
+engineers, and developers in identifying materials that may be of interest for energy harvesting
+applications. Such models could potentially replace expensive calculations and evaluations for individual
+materials and aid in selecting materials for implementation in devices such as devices that harness
+energy from structures such as bridges [1, 2]. Models that underperform a simple baseline are
+considered unsuccessful since even materials that fall above 400 pC/N an exploratory threshold rather
+than an established requirement for practical implementation. This research addresses the issues of:
+presence of missing features, non-linearity, under-representation of high performing materials, and
+possible data leakage between different chemical classes. Validation is done using the preprocessing,
+feature selection, dimensionality reduction, regularization, composition-grouped cross-validation, and
+extrapolation testing. In selecting a model to use for predictions, factors such as interpretability,
+robustness, generalisability, efficiency and level of expertise required for usage were taken into account.
+Since the properties in the dataset are not experimental measurements, it would be important to provide
+experimental validation to confirm that the predicted levels of piezoelectric response lead to actual useful
+levels of electricity generation under operating conditions. As the ultimate goal is more fo an exploratory
+tool to find new materials that look promising, we would like the predictions outform baseline in MAE and
+flag exceptional materials with d>400 pC/N, because we might miss on interesting materials. Note that
+400 pC/N is chosen merely as an exploratory limit and does not necessarily translate into any practical
+requirement for the target energy harvesting application. For exploratory material screening, the objective
+is to recover at least 80% of materials exceeding 400 pC/N while investigating no more than 50% of the
+candidates. This prioritizes retaining promising materials while reducing the computational screening
+workload.
+Execution Environment
+To be noted for the CNN this notebook was developed using Python 3.11 in an isolated Conda
+environment. Required dependencies are provided in requirements.txt.
+The original JARVIS dataset must be placed in the same directory as the notebook. All cells should be
+executed sequentially. CNN training may require additional execution time depending on hardware.
+
+
+
+
+                                                     5
+
+
+3. Exploratory Data Analysis
+3.1 Exploratory Data Analysis
+Dataset and Variable Description
+This dataset consists of 63 variables corresponding to 4,809 materials extracted from the National
+Institute of Standards and Technology (NIST) JARVIS-DFT database provided by Professor Tuchinda.
+There are 4,809 materials in the database, and we extracted 63 variables. Out of these 1,534 are labeled
+(symmetry-eligible) for modeling purposes. The exact NIST database from which the data was extracted
+and queries used for data extraction are unknown.
+The target variable is the exported maximum piezoelectric charge coefficient measured in pC/N. The
+specific tensor component and directional convention cannot be verified from the supplied dataset.
+This dataset can be useful for predicting some properties related to piezoelectricity and find promising
+materials, but would not be representative of factors like power generation, environmental and economic
+impacts, cost, etc., in practical situations.
+
+T01 — Dataset quality and missing values
+T01 — Dataset quality and missing values (selected fields).
+variable                                             dtype         missing          missing %          unique
+jid                                                  str                       0                  0             4809
+spg_number                                           int64                     0                  0             160
+spg_symbol                                           str                       0                  0             160
+formula                                              str                       0                  0             3466
+formation_energy_peratom                             float64                   0                  0             4650
+shear_modulus_gv                                     float64                 1396             29.029            2644
+mbj_bandgap                                          float64                 1421             29.549            2499
+hse_gap                                              float64                 4757             98.919             49
+reference                                            str                       0                  0             4725
+search                                               str                       0                  0             2876
+All 63 original features were explored for data types, missing values, number of unique values and
+relevance. This provided a good understanding of the dataset before any features were created or
+reduced. Only in 20 out of the 32 point groups, the linear piezoelectric effect is allowed (Maurice [3]). Out
+of 4,809 entries in the dataset, there were 3,347 that had valid target labels. After removing the ones that
+were not symmetry-allowed, there were 1,202 unique reduced chemical formulas and 1,534 records in
+total. There were no exact duplicates within the dataset (i.e. same chemical formula and properties)
+however it is important to note that different crystal structures can belong to the same chemical formula.
+This fact played a crucial role in designing the training and testing strategy that is presented in
+subsequent sections.
+Primary Predictor Variables
+Although all 63 original variables were examined, ten numerical descriptors were retained for the
+principal model comparison based on their physical relevance, availability and computational practicality.
+
+Primary predictor variables and units
+Variable                                    Physical meaning                           Unit
+density                                     Mass density                               g/cm³
+
+
+                                                           6
+
+
+Variable                                   Physical meaning                                Unit
+nat                                        Number of atoms in the calculated cell          Count
+formation_energy_peratom                   Formation energy per atom                       eV/atom
+optb88vdw_bandgap                          Calculated electronic bandgap                   eV
+bulk_modulus_kv                            Resistance to volumetric compression            GPa
+shear_modulus_gv                           Resistance to shear deformation                 GPa
+poisson                                    Poisson's ratio                                 Dimensionless
+epsx                                       Electronic dielectric descriptor, x-direction   Dimensionless
+epsy                                       Electronic dielectric descriptor, y-direction   Dimensionless
+epsz                                       Electronic dielectric descriptor, z-direction   Dimensionless
+Additional composition, symmetry and tensor-derived descriptors were examined through separate
+feature-comparison experiments.
+The target is an exported maximum charge-response coefficient and should not be interpreted as a
+directly measured longitudinal coefficient or as electrical energy output. Dataset conventions and
+reported tensor-export uncertainties must also be considered [1, 2, 9].
+
+3.2 Preprocessing
+Physics-Based Feature Engineering and Data Preprocessing
+Some of the variables in the original dataset are more physically meaningful such as bulk modulus,
+crystal symmetry, chemical composition, than others (all 63 variables are used). It would be interesting
+to find out if the features that have a physical basis for the task at hand (i.e., prediction of piezoelectric
+charge) are more important in the modeling process.
+Handling Missing Values and Outliers: Certain numerical values in the dataset were deemed
+questionable those being infinite values and non-positive values for elastic moduli). Where possible, such
+values were replaced with missing values for subsequent median-imputation. The dataset contained 4
+materials with non-positive bulk moduli, 46 materials with non-positive shear moduli, and a few materials
+exhibiting abnormally large piezoelectric coefficients. The latter set of materials are of interest owing to
+their potentially interesting piezoelectric properties and warrant special consideration. The former set of
+materials may potentially be eliminated (their data can be flagged as suspect and removed from the
+dataset) to eliminate potentially erroneous or physically unrealizable materials.
+One hot encoding and scaling: Although the space group numbers seem like they could be regressed
+directly on, this does not necessarily make sense because the numbers don’t necessarily have an
+ordering to them, what does it mean for the space group to have a symmetry number that is 5 greater
+than another space group? It would be better to one hot encode them and use regularization to prevent
+overfitting, or possibly regularize them if using a scale sensitive model so that the model isn’t significantly
+influenced by the feature that is many orders of magnitude larger than the other features due to it being
+measured in different units.
+Composition-based feature engineering: Elemental fractions were computed from material chemical
+formulas to convert formula into numerical variable reflecting composition. The number of distinct
+elements was used to compute the diversity of the composition. The presence of lead was also extracted
+since it is important for further environmental screening.
+Physics-based feature engineering: We compute the elastic stiffness tensors if relevant (1,300 out of
+2,650 symmetry-allowed compounds), checking dimensions, symmetry, having a finite and invertible
+matrix (positive eigenvalues) to ensure that we’re dealing with well-behaved material constants and not
+mechanically unstable compounds. We compute the inverse stiffness tensor, get some materials
+
+                                                         7
+
+
+characteristics: the minimum eigenvalue (weakest direction under deformation), the condition number
+(inter-eigenvalue variance), mean normal compliance (how easily does the material deform?). If
+available, we also get the ratio between the bulk and shear moduli, a useful mechanical characteristic.
+Which set of features to use: Use the whole set of 63 features or extract some of them according to
+their physical significance (chemical, crystal structure, mechanical, electronic) Some of the DFPT derived
+features are very close to the target variables and might have information leakage and also some of them
+are computationally expensive, so we will keep an eye on this also. Some of the features (mechanical
+stability) were found to be invalid, infinite or non-positive, so we will decide whether to replace them,
+remove the samples having those features as missing or leave them as it is.
+Avoid data leakage: Avoid data leakage by making sure that any data-adaptive transformations (e.g.,
+imputation, standardization, PCA, etc.) are performed only on the training set for each CV fold and are
+applied to the validation and test sets using the transforms fitted on the training data. This is important
+because we want the performance metrics to accurately reflect how well the model generalises, rather
+than being skewed by performance gain due to knowledge of the test set data.
+
+Data Partitioning and Leakage Prevention
+Note Earlier preprocessing experiments used exact chemical formulas for grouping. The final analysis
+instead uses reduced chemical compositions to prevent equivalent compositions from appearing across
+data partitions. T00 shows comparisons between their splitting methods. For the definitive models,
+everything is scaled, one-hot encoded, imputed and PCA-applied within the training set (not as a pre-
+processing step) and the compositions are grouped at the level of reduced formula (same composition
+cannot be represented differently across folds) rather than at the exact formula level to avoid identical
+compositions appearing across different training sets.
+In order to avoid over-estimation of the model’s performance due to data leakage, I perform the data
+partitioning via GroupShuffleSplit with an 80/20 ratio (80% for development and 20% for reserved
+evaluation set) and I make sure to seed it with 42 to ensure reproducibility. I use chemical formulas as
+grouping variable so that I don’t end up with duplicate formulas in both data sets which may lead to data
+leakage. After applying symmetry criterion, I end up with 1,237 records in development set and 297
+records in reserved evaluation set with no common formulas. Development set is used for model training,
+hyperparameter selection and cross-validation whereas reserved set is kept aside for the final evaluation.
+Models fitting steps (e.g., imputation, standardization, PCA) that learn from the data can only be fitted on
+the appropriate training partition (to avoid learning the actual numbers and doing well only on those)
+whereas the task is to evaluate model’s performance on numbers it has not seen before.
+
+3.3 Exploratory data analysis
+The following analysis uses reduced-composition groups and a consistent original-row index. This
+supersedes the exploratory formula-string split above for subsequent controlled experiments.
+
+T00 — Data partitioning and leakage prevention
+T00 — Data partitioning and leakage prevention.
+protocol                               development          reserve         exact formula       normalized
+                                                                            overlap             composition overlap
+Exact formula, filter first                          1232             302                   0                         0
+Exact formula, split first                           1237             297                   0                         0
+Reduced composition, split first                     1231             303                   0                         0
+
+
+
+
+                                                      8
+
+
+3.3 Physics-based feature engineering and EDA — 5%
+The extracted features belong to three main categories: material chemistry, structure and mechanical
+and electronic properties. Space groups are categroically one-hot encoded. 1,300 valid stiffness tensors
+were extracted. In case of invalid values, they are to be marked as missing. Features corresponding to
+DFPT calculations were treated independently. During the preprocessing, I made sure that only applied it
+on the training set data, this is to avoid any kind of leakage.
+Table T02: Using the 1.5-IQR rule to flag the outliers and use median imputation to replace the missing
+bulk modulus (20), Poisson ratio (20), shear modulus (49) values (thus retaining the useful samples).
+
+T02 — Descriptive statistics and feature distributions
+T02 — Descriptive statistics and feature distributions. — panel A
+variable                                        count           mean               std                   min                25%
+density                                                  1231             4.8028                2.1666             0.552           3.166
+nat                                                      1231             9.3777                5.5674                 2               4
+formation_energy_peratom                                 1231            -1.1388            0.94686               -4.0994         -1.7589
+optb88vdw_bandgap                                        1231             1.9697                1.8109                 0           0.547
+bulk_modulus_kv                                          1211             69.549                58.634              1.21           31.43
+shear_modulus_gv                                         1182             39.225                46.556              0.27          15.555
+poisson                                                  1211            0.31339            0.34196                 -1.21           0.24
+epsx                                                     1231              15.07                 24.35            1.7259          4.0747
+epsy                                                     1231             14.939                 23.97            1.7345          4.0947
+epsz                                                     1231             14.048                23.959            1.6491          3.9285
+T02 — Descriptive statistics and feature distributions. — panel B
+variable                                          50%                    75%                    max               IQR flags missing
+density                                                          4.517              5.9105                 15.3             37         0
+nat                                                                  8                    12                34              15         0
+formation_energy_peratom                                    -0.88474               -0.45405              1.5435             10         0
+optb88vdw_bandgap                                                1.462              2.9365                8.846             25         0
+bulk_modulus_kv                                                  51.46              86.075               444.67             84        20
+shear_modulus_gv                                                26.825              43.665               424.49         106           49
+poisson                                                           0.29                   0.34              9.75             72        20
+epsx                                                             7.558              14.298                272.9         121            0
+epsy                                                            7.4722              14.412                272.9         120            0
+epsz                                                            7.0727              11.725                272.9         157            0
+
+
+
+
+                                                                 9
+
+
+F01 — Target distribution
+F01 — Target distribution: demonstrates skewness, motivating MAE and a median baseline.
+
+
+
+
+T03 — Correlations between material properties and target
+T03 — Correlations between material properties and target.
+feature                                          all labeled                 eligible              development
+density                                                          -0.041384              0.021852                 0.0083305
+nat                                                               0.17884               -0.21802                  -0.19553
+formation_energy_peratom                                          0.24362                0.25178                   0.22677
+optb88vdw_bandgap                                                 -0.17772              -0.24215                  -0.21683
+bulk_modulus_kv                                                  -0.026563              -0.32862                  -0.34358
+shear_modulus_gv                                                 -0.090542              -0.45127                  -0.45733
+poisson                                                           0.13392                 0.3632                   0.35186
+epsx                                                              0.17036                0.15753                   0.13524
+epsy                                                              0.17218                0.16208                   0.13745
+epsz                                                              0.16742                0.16876                   0.14525
+
+
+
+
+                                                            10
+
+
+F02 — Mechanical-property correlations
+F02 — Mechanical-property correlations: identifies relationships that guide feature selection.
+
+
+
+
+T25 — Target skewness, variability and extreme values
+T25 — Target skewness, variability and extreme values.
+statistic                                                     pC/N
+count                                                                                               1231
+mean                                                                                               36.295
+std                                                                                                150.23
+min                                                                                              0.018655
+                                                        25%                                        3.6138
+                                                        50%                                        9.6038
+                                                        75%                                        23.639
+max                                                                                                2646.3
+
+
+
+
+                                                          11
+
+
+F12 — Predictor correlations
+F12 — Predictor correlations: identifies feature redundancy, motivating regularization and PCA.
+
+
+
+
+T04 — Hypothesis testing and statistical significance
+T04 — Hypothesis testing and statistical significance.
+feature                   compositions      rho              p                Bonferroni p      bootstrap low bootstrap high
+bulk_modulus_kv                       939         -0.36547       4.7644e-31        1.4293e-30        -0.41468       -0.31017
+shear_modulus_gv                      916         -0.47881       1.1425e-53        3.4276e-53        -0.53114       -0.42259
+poisson                               939         0.35311        5.8641e-29        1.7592e-28         0.29318        0.40477
+Figures 1, 2 and 12; Tables T02–T04, T25: Figure 1 presents the result after log10p transformation as
+the response variable. After applying the concept of symmetry screening, there’s still a long tail on the
+positive side. The characteristics of the development data set: the median is 9.60 pC/N, mean 36.30
+pC/N, standard deviation 150.23 pC/N and maximum 2,646.32 pC/N. This shows that, in addition to the
+spread of typical values around the median, there are very extreme error values that have to be
+considered (in this case, the median would be a reasonable baseline). Figure 2 shows the Spearman
+correlations of the different labels with each other aggregated by the above criteria, within the eligible
+labels and on the development set only. Within the development set: shear modulus correlates at −0.457,
+bulk modulus −0.344 and Poisson ratio at +0.352. In Figure 12 the relationships between the predictors
+
+
+                                                                 12
+
+
+and the targets and between the predictors and themselves are shown. This hints at some linear
+dependency between some of the features (a reason for considering PCA as well as regularization),
+indicating that these features might not contribute as much to the prediction independently as they
+contribute when both features are included in the same model, and that certainly go ahead with exploring
+the relationship between the mechanical features and the target variable at least qualitatively.
+Hypothesis test. Test whether K, G and Poisson’s ratio are associated with the target variable in a
+monotonic manner. The null hypothesis is that Spearman’s rank correlation coefficient ρ is equal to 0.
+The alternative hypothesis is that ρ ≠ 0. Use a two-sided Spearman’s rank correlation coefficient test.
+Correct the p-values for multiple testing using the Bonferroni procedure (three tests). perform 300
+bootstrap resamplings of groups (sampled with replacement, seed 42). T04 presents the results where ρ
+and the corrected p-values are less than 0.05 indicating that K and G are significantly negatively and
+positively associated with the target variable, respectively. The corresponding 95% CI for the shear
+correlation does not contain 0: [−0.531, −0.423] indicating that this relationship is statistically significant.
+While this suggests that it might be interesting to explore the relationship between shear and the target
+variable from a mechanistic point of view this does not establish causality nor controls for all chemicals.
+revisiting this in Section 4 to determine if it improves prediction when core descriptors are used to predict
+the target variable.
+
+3.4 Plots and tables
+Figure 1 shows that the target variable is highly skewed which is the reason for choosing the median as
+the baseline, MAE and RMSE. Figure 2 shows that some of the material properties are highly correlated
+with the piezoelectric constants and Figure 12 shows collinearity between some of the predictors which
+lead to the application of PCA and regularization. The presence, counts and types of missing values, and
+some summary statistics for all the features are shown in Tables T02-T04. Tables carry stable T
+identifiers; Figures are given F identifiers with a number and a title. T identifiers are used for tables. Units
+are included on axes wherever relevant. The error plots are motivated by the composition distributions;
+feature and group ablation after correlations and hypothesis tests; cleaning pipeline is justified by
+missingness table; diagnostic plots do not inform method selection.
+
+
+
+
+                                                       13
+
+
+4. Modeling, Results and Discussion — 40%
+4.1 Experiments and model architectures — 5%
+The 19 original methods are listed below for completeness. The final analysis used 11 of these to predict
+the same 10 numeric features on the same 3 folded datasets. The median-only method had no features
+and simply minimized absolute error. Linear regression checks for additivity but can be highly sensitive to
+outliers; Ridge and Lasso regularize coefficients to reduce variance and promote interpretability. KNN is
+based on local similarity but unpredictable neighbours may lead to bad performance for unseen
+compositions. Decision Trees and Random Forests model nonlinear effects but extrapolate poorly;
+Gradient Boosting, on the other hand, sequentially refines its predictions and uses a Huber loss to bound
+the influence of outliers. Linear and RBF SVR both use an epsilon-insensitive loss; RBF is attempting to
+model local nonlinearities but may be poor at predicting high magnitudes far from the training data; The
+median-only model provides a constant prediction baseline that minimizes absolute error.The compact
+(single-layer) MLP attempts to model nonlinear features but may either underfit or overfit the small
+dataset. Negative predictions are clipped to zero because the exported maximum was nonnegative.
+Selection was done based on CV MAE on the grouped CV folds during development; all reserve
+performances are computed retrospectively.
+
+Historical 19 configurations — presentation record (not a new 19-model run)
+Here we can see three representative configurations shown in Table 21. It is important to note that the
+results shown here (i.e., the values in the last three columns of Table 21) are not identical to those
+computed from scratch for 176 feature combinations shown in the archived report for the expanded
+model (the numbers in these columns are recomputed specifically for this document).
+
+Historical model configurations (presentation record)
+Configuration                        Core CV MAE        Concept
+                                     (pC/N)
+Median                                           32.31 Constant, MAE reference
+Simple linear                                    43.78 Band gap-only line
+Multiple linear                                  57.54 Additive predictors
+Polynomial                                       58.68 Extra nonlinear terms
+Ridge                                            42.82 L2 shrinkage
+Polynomial Ridge                                 42.58 Expanded terms + L2
+Lasso                                            43.06 L1 sparsity
+Elastic Net                                      43.07 L1+L2
+KNN                                              39.03 Neighbor average
+Decision tree                                    43.69 Piecewise leaves
+Random forest                                    42.78 Averaged trees
+Gradient boosting                                32.62 Sequential corrections
+Histogram boosting                               44.05 Binned trees
+XGBoost                                          31.07 Regularized boosting
+Linear SVR                                       30.49 Epsilon-insensitive line
+RBF SVR                                          29.57 Epsilon-insensitive kernel
+Kernel Ridge                                     37.49 Squared-error kernel
+Gaussian process                                 43.79 Kernel covariance
+
+
+
+                                                        14
+
+
+Configuration                               Core CV MAE            Concept
+                                            (pC/N)
+MLP                                                       32.94 Nonlinear hidden layer
+Reproducing the MAE, reserve MAE and R² of mechanical RBF as 28.64 pC/N, 24.17, 0.029
+respectively. The earlier used 1,232/302 split for exact-formula RBF was separate from the normalized
+RBF with 1,231/303 testing samples. The 1,237/297 testing samples were used in a different T00 trained
+model for RBF with raw features.
+
+T21 — Historical model performance verification
+T21 — Historical model performance verification.
+configuration                      CV MAE           CV SD (pC/N) Reserve MAE          RMSE          R2                Spearman
+                                   (pC/N)                        (pC/N)               (pC/N)
+Historical median                          32.249        0.63555             28.054        117.46         -0.035971 NaN
+Historical RBF core                        29.897        0.78955             25.169        114.65          0.012996        0.61203
+Historical RBF core +                      29.002         0.8923             24.167        113.71          0.029247        0.69842
+mechanical
+
+T05 — Regression accuracy, generalization and runtime
+T05 — Regression accuracy, generalization and runtime. — panel A
+model                   Initial CV MAE     CV MAE (pC/N) CV SD (pC/N)            Train-fold MAE (pC/N) Dev refit MAE (pC/N)
+                        (pC/N)
+RBF SVR                           30.459             29.918            0.96379                      28.537                   28.65
+Linear SVR                        30.939             30.939            0.85934                      30.782                  30.813
+Gradient boosting                   34.3             30.997            0.70373                      29.836                  30.163
+Median                            32.249             32.249            0.63555                      32.236                  32.238
+MLP                                36.45             36.412             2.0512                      36.031                  39.756
+KNN                               43.087             38.545             1.5282                 1.5629e-05               1.5631e-05
+Random forest                     49.036             39.595             1.7868                      34.195                   34.93
+Ridge                             45.723             43.093             1.6897                      42.341                  42.325
+Lasso                             43.835             43.269             1.7368                      42.856                  42.887
+Decision tree                     57.873             45.816              1.692                      40.071                  41.751
+Linear                            45.997             45.997            0.72478                      43.448                  43.046
+T05 — Regression accuracy, generalization and runtime. — panel B
+model                   Reserve MAE        Reserve RMSE         reserve R2               reserve Spearman seconds
+                        (pC/N)             (pC/N)
+RBF SVR                           25.182               114.18                 0.021121                0.62208               3.0086
+Linear SVR                         26.77               116.14                -0.012763                0.53569              0.64941
+Gradient boosting                 26.347               113.98                 0.024597                0.57495               2.0929
+Median                            28.054               117.46                -0.035971 NaN                                0.045055
+MLP                               37.273               112.14                 0.055889                   0.4991             2.0245
+KNN                               35.191               114.55                 0.014778                0.52987              0.58653
+Random forest                     37.431                109.9                  0.09321                0.54966               3.5331
+Ridge                             40.105               113.07                 0.040025                0.38596              0.15306
+Lasso                             40.623               113.87                 0.026378                0.29557              0.13497
+Decision tree                      42.59               113.47                 0.033284                0.27622              0.38895
+Linear                            41.104               113.59                 0.031193                   0.3487           0.059617
+
+
+
+                                                                15
+
+
+T06 — Best tested hyperparameter configurations
+T06 — Best tested hyperparameter configurations (full grid retained in the notebook).
+Model                    Best tested configuration                          CV MAE (pC/N)        Fold SD (pC/N)
+Ridge                    alpha = 100                                                    43.093                    1.6897
+Lasso                    alpha = 10                                                     43.269                    1.7368
+KNN                      neighbors = 35, weights = distance                             38.545                    1.5282
+Decision tree            depth = 3, min leaf = 15                                       45.816                     1.692
+Random forest            depth = None, min leaf = 12                                    39.595                    1.7868
+Gradient boosting        learning rate = 0.03, depth = 2                                30.997               0.70373
+Linear SVR               C=1                                                            30.939               0.85934
+RBF SVR                  C = 30, epsilon = 2, gamma = scale                             29.918               0.96379
+MLP                      alpha = 10                                                     36.412                    2.0512
+
+F03 — Training and validation errors
+F03 — Training and validation errors: evaluates overfitting and generalization.
+
+
+
+
+4.2 Reproducibility — 4%
+The original dataset is loaded without modifying the source file. Imputation, scaling, encoding and other
+learned preprocessing transformations are fitted independently within each training fold. The split
+manifest contains information about the train and test sets. We re-import the data from scratch for every
+fold during training. The data is not modified in any way and always load the original dataset. Each
+dataset has it’s own SHA-256 checksum. This notebook uses a separate random seed than the primary
+experiments (for supplementary CNN, etc.).
+
+
+
+
+                                                           16
+
+
+Recorded execution environment
+Software                                                                   Version
+Python                                                                                                            3.11.16
+NumPy                                                                                                                  2.4.6
+Pandas                                                                                                                 3.1.2
+Scikit-learn                                                                                                           1.9.1
+SciPy                                                                                                              1.17.1
+Matplotlib                                                                                                         3.11.2
+IPython                                                                                                            9.19.1
+
+4.3 Model selection and tradeoffs — 3%
+For RBF SVR, starting with default parameters led to poor predictions (med CV MAE of 33.57 pC/N),
+where as by tuning the parameters this could be reduced to 30.03 pC/N (improvement of 3.54 pC/N).
+Note that this improvement is comparable to the inter-fold MAE spread (2.63 pC/N). For Ridge
+regression, MAE was higher (42.98), but this comes with the advantage of having coefficients with
+physical interpretability, and fast runtime. Random forest showed much worse CV performance (CV MAE
+high), but showed better reserve RMSE (109.90 vs 114.85). This highlights the importance of choosing
+what kind of errors to look at. The runtime is for the full experiment including hyperparameter search and
+model refit, hence indicative only of performance on this particular machine.
+For the RBF case with C=30, gamma scaled and epsilon=0.1, this makes it a fair comparison across the
+physics-related groups. Of the 13 dimensions in the combined set, the top ten give 30.01 pC/N, so
+although combining all dimensions is slightly better (30.01 vs. 30.04 pC/N for mechanics + core), the
+reduction to the top ten is reasonable. Using all 13 dimensions from the combined set gives 30.04 pC/N,
+using just the stiffness-related dimensions gives 29.98 pC/N and using the shared DFPT dimensions
+gives 29.09 pC/N. Note that I have not included DFPT in the prospective screening due to both lack of
+resource and target leakage concerns.
+
+T07 — Predictive contribution of feature groups
+T07 — Predictive contribution of feature groups.
+feature group                          input columns       CV MAE (pC/N)      Fold SD (pC/N)            train CV MAE
+Shared DFPT (diagnostic)                           101               28.935                0.21111                 23.581
+Combined + stiffness                               99                 29.75                0.53707                 24.539
+Combined                                           95                29.884                0.51521                 24.624
+Reduced 10                                         10                29.934                0.96975                 28.327
+Core + mechanical                                  92                29.938                0.50033                 24.687
+Core + electronic                                  92                30.255                0.47616                 24.958
+Core                                               89                30.334                0.47642                 25.021
+Mechanical only                                        3             30.694                0.87752                 30.067
+Composition                                        82                 30.93                0.34987                 25.972
+Symmetry                                               1             31.939                0.55542                 30.396
+Electronic only                                        4             31.941                    0.8706              31.205
+
+
+
+
+                                                           17
+
+
+F04 — Feature comparison
+F04 — Feature comparison: evaluates whether additional material properties justify their computational cost.
+
+
+
+
+Feature attribution — supplementary
+I calculated an increased validation MAE by permuting each development sample’s value of each feature
+variable independently four times and average the increase in validation MAE. Impurities in a random
+forest measure how well each input variable is associated with the target variable. Note that two different
+numbers are measuring here somewhat related quantities, so there is no guarantee that they agree.
+
+T22 — Feature importance and model interpretation
+T22 — Feature importance and model interpretation.
+feature                                         mean MAE increase      Fold SD (pC/N)        mean RF impurity
+                                                (pC/N)                                       importance
+shear_modulus_gv                                              1.8261               0.69316                  0.10325
+formation_energy_peratom                                     0.80023               0.09918                  0.06312
+poisson                                                      0.71333                0.4823                  0.14285
+bulk_modulus_kv                                              0.60893               0.19338                 0.089826
+nat                                                            0.532               0.23927                  0.02038
+optb88vdw_bandgap                                            0.47162               0.19361                 0.092876
+density                                                      0.32706              0.081547                  0.10011
+epsz                                                         0.24902               0.17416                 0.091141
+epsy                                                         0.14869              0.051689                 0.086474
+epsx                                                         0.13891               0.10214                  0.20998
+
+
+
+
+                                                        18
+
+
+F11 — Feature importance
+F11 — Feature importance: identifies material properties that influence model predictions.
+
+
+
+
+Figure 11 and T22. results show that shear modulus varies the most (1.49 pC/N), followed by bulk
+modulus and Poisson’s ratio. Intuitively this result is expected, as those are likely to be controlling.
+Please keep in mind that we’re talking about feature contributions under one specific method. If you’d
+have asked me for feature importance under another method (for example Random Forest), the answer
+would’ve been different because that method uses different importance metrics. For example, Random
+Forest’s importance scores are based on split or impurity, while the SVR used kernel ridge regression.
+So while it makes sense to retain these mechanical properties in the screening experiments, it doesn’t
+prove any fundamental laws.
+
+4.4 Engineering judgment — 2%
+A warning: none of these models are ready to take into a factory. Next step would be seeing how they do
+by material family. Within a reasonable range of materials, I would trust the MAE-improved RBF most,
+and would use it instead of the forest if I was short on compute. Ridge would be my choice for a fast and
+simple approximate-rank form of this model. I would also play around with KNN to see if it gives more
+itens discovered for the computation. As a historical reference, the MAE of the original best model (CV,
+RBF with mechanics features) is 28.64 pC/N.
+Among the models under consideration for predicting typical values of piezoelectric coefficients, shall opt
+for the one that performed best according to the development cross-validation MAE, namely, RBF SVR.
+As for ridge regression, it is used for its simplicity as a means of identifying interesting materials on the
+basis of ranking candidates. I do not recommend these models for predicting unusual values of
+piezoelectric coefficients or for predicting the actual power delivered by the devices. The choice should
+be guided by the nature of the task at hand, i.e., material screening versus accurate prediction.
+
+
+
+
+                                                        19
+
+
+4.5 Hyperparameter tuning
+The hyperparameters control the balance between model complexity and generalization. Ridge and
+Lasso use alpha to penalize large coefficients. KNN uses the number of neighbors to control prediction
+smoothing. Tree depth and minimum leaf size limit the ability of tree-based models to memorize
+individual samples. For RBF SVR, C controls the penalty for prediction errors, gamma controls the
+locality of the kernel, and epsilon defines the error-tolerance region. MLP alpha regularizes network
+weights.
+T05 compares initial and tuned performance, while T06 records the individual configurations. The final
+configurations were selected using development cross-validation MAE rather than reserved-set
+performance.
+GridSearchCV experiments. T05 measures the performance of the best model and T06 records
+everything GridSearchCV has a look at. GridSearch over different tuning parameters as follows:
+Ridge(alpha=[0.1, 1, 10, 100]), Lasso(alpha=[0.1, 1, 10]), KNN(kneighbors=[1, 5, 15, 35],
+weights=['uniform', 'distance']), Tree(depth=[3, 6, None], min_samples_leaf=[5, 15]),
+Forest(n_estimators=60, min_samples_leaf=[3, 12], depth=[5, None]), Boosting(n_estimators=60,
+learningRate=[0.03, 0.1]), SVR(C=[0.1, 1, 10]), SVR(C=[10, 30, 100], gamma=[scale, 0.01], epsilon=[0.1,
+2]), MLP(hiddenLayerSizes=[32], alpha=[0.1, 10], learningRate=[0.03, 0.1], maxIter=200). MAE is
+negated, and we use three composition folds. The metrics do not have a natural sign convention, so
+negate it to follow the conventions of the scikit-learn demos.5.1 Performance by Dataset now summarize
+regression performance by dataset.
+With alpha changing from 0.01 to 100: Figure 5 shows that the larger alpha is for Ridge regression, the
+smaller the standardized coefficients become and for Lasso regression, some coefficients can even
+become exactly 0! Figure 6 shows the results of PCA decomposition on the data with Ridge/Lasso
+transformed data: the % of variance explained by each principal component (on the training data),
+cumulatively; with the target % variance explained at 90%, 95% and 99% thresholds.
+Table T26 — Effect of hyperparameter tuning. This table compares each model’s initial and optimized
+cross-validation MAE. The improvement quantifies whether tuning provides a meaningful benefit relative
+to variation between validation folds. Models with little improvement may not justify additional
+computational complexity.
+
+T26 — Performance improvements through hyperparameter tuning
+T26 — Performance improvements through hyperparameter tuning.
+model               Initial CV MAE      CV MAE (pC/N) CV SD (pC/N)    MAE improvement       Improvement (%)
+                    (pC/N)                                            (pC/N)
+RBF SVR                        30.459           29.918        0.964                 0.541                 1.775
+Linear SVR                     30.939           30.939        0.859                     0                       0
+Gradient boosting                34.3           30.997        0.704                 3.303                 9.629
+Median                         32.249           32.249        0.636                     0                       0
+MLP                             36.45           36.412        2.051                 0.039                 0.107
+KNN                            43.087           38.545        1.528                 4.542                10.541
+Random forest                  49.036           39.595        1.787                 9.441                19.253
+Ridge                          45.723           43.093         1.69                 2.631                 5.753
+Lasso                          43.835           43.269        1.737                 0.566                     1.29
+Decision tree                  57.873           45.816        1.692                12.057                20.834
+Linear                         45.997           45.997        0.725                     0                       0
+
+
+
+                                                         20
+
+
+T08 — Regularization and model complexity (nonzero coefficients)
+T08 — Regularization and model complexity (nonzero coefficients).
+model                 alpha                  CV MAE (pC/N)             Fold SD (pC/N)                     nonzero
+Ridge                                 0.01                    45.994                            0.72551                 10
+Ridge                                  0.1                    45.966                             0.7322                 10
+Ridge                                   1                     45.723                            0.79872                 10
+Ridge                                  10                     44.675                             1.1619                 10
+Ridge                                  100                    43.093                             1.6897                 10
+Lasso                                 0.01                    45.965                            0.71556                 10
+Lasso                                  0.1                    45.698                            0.66123                 10
+Lasso                                   1                     43.835                             1.1502                  8
+Lasso                                  10                     43.269                             1.7368                  2
+Lasso                                  100                    43.886                             0.7963                  0
+
+F05 — Regularization paths
+F05 — Regularization paths: demonstrates how regularization affects coefficients and model complexity.
+
+
+
+
+T09 — PCA and retained variance
+T09 — PCA and retained variance.
+variance retained target             components                   CV MAE (pC/N)                 Fold SD (pC/N)
+None                                                         10                     29.934                          0.96975
+                               0.9                            6                         29.94                       0.93877
+                              0.95                            7                     29.952                          0.91843
+                              0.99                            8                         29.97                       0.98573
+
+
+
+
+                                                             21
+
+
+F06 — Principal component analysis
+F06 — Principal component analysis: evaluates dimensionality reduction and retained variance.
+
+
+
+
+T10 — Feature contributions to principal components
+T10 — Feature contributions to principal components. — panel A
+feature                           PC1                PC2                    PC3               PC4                PC5
+density                                    0.29217               0.074304           0.3414           -0.040833            0.66632
+nat                                       -0.20255              -0.065611          -0.42795          -0.071416            0.58188
+formation_energy_peratom                   0.23286               -0.16877          0.48044           -0.092932            -0.3256
+optb88vdw_bandgap                         -0.34663                0.13975          -0.40705            0.10654           -0.27609
+bulk_modulus_kv                           0.078952                0.68087         0.043026             0.10825           0.070922
+shear_modulus_gv                        0.00078667                0.67338          0.10214            0.072399          -0.095164
+poisson                                   0.042856               -0.15822         0.064323             0.97787           0.069499
+epsx                                       0.48268              0.0019835           -0.3155          0.0034587          -0.064809
+epsy                                       0.48377          -0.00071912            -0.30939          0.0050679          -0.069575
+epsz                                       0.47345              0.0097755          -0.30348          0.0029635          -0.085044
+T10 — Feature contributions to principal components. — panel B
+feature                          PC6               PC7                 PC8                   PC9                PC10
+density                                 -0.33643            0.46815           -0.075794             -0.093814           0.0038622
+nat                                      0.64853           0.081379           0.020424              -0.012612          -0.0071378
+formation_energy_peratom                 0.59854            0.44676           0.062393               0.10042           0.00085672
+optb88vdw_bandgap                       -0.19667            0.75325               -0.02065          0.023438            0.0024441
+bulk_modulus_kv                          0.07501           -0.044291              0.38823             0.5943           -0.0091413
+shear_modulus_gv                         0.23556           -0.045507              -0.37319           -0.57005           0.0054024
+poisson                                 0.085759         -0.0061538          -0.0077655             -0.021696           0.0012238
+epsx                                    0.021915            0.01486               -0.34379           0.19742              0.71091
+
+
+                                                           22
+
+
+feature                             PC6               PC7              PC8              PC9              PC10
+epsy                                      0.014905          0.019499         -0.36476         0.19338             -0.70309
+epsz                                      -0.011537         0.050616         0.66949          -0.47478          -0.0090236
+Figures 5–6; T08–T10. Lasso at alpha=1 results in eight of the ten variables being nonzero. This does
+not necessarily mean that the two variables with zero coefficients are irrelevant since the sign also
+depends on alpha. Since the first seven components capture at least 95% of the development data
+variance, try RBF with the first seven components. The CV MAE is 30.13 pC/N and 30.04 pC/N without
+PCA. This shows that the method can handle collinear features by reducing the dimensionality. Since
+cannot interpret the coefficients in RBF, will continue with the full ten features.
+
+4.6 Overfitting — 4%
+Training vs validation MAE is shown in Figure 3. Despite nearly memorizing the training data with MAE ~
+0, distance-weighted KNN does poorly on validation data (39.46 pC/N) and is quite far from tuning RBF
+(28.95 vs 30.03 pC/N). Regularization, deep + wide architecture, group-specific training, preprocessing
+done only on training data, and low number of layers help prevent overfitting, but the model still overfits
+the range of the target values. The size of the model’s predicted values are compressed downwards, and
+the residuals of the RBF model are large and mostly positive (indicating underestimation); see actual vs
+predicted residuals in Figure 7 and predictions plotted against the ideal diagonal in Figure 13. Thus,
+relying on just MAE to determine good performance can be deceiving.
+
+F07 — Residual analysis
+F07 — Residual analysis: identifies prediction errors and limitations in model performance.
+
+
+
+
+T11 — Prediction errors across response ranges
+T11 — Prediction errors across response ranges.
+range                           n                      MAE (pC/N)                       RMSE (pC/N)
+
+
+                                                            23
+
+
+F13 — Actual versus predicted values
+F13 — Actual versus predicted values: evaluates prediction accuracy and systematic deviations.
+
+
+
+
+T29 — Actual versus predicted reserved-set responses
+T29 — Actual versus predicted reserved-set responses (displayed sample).
+jid                                             Actual d (pC/N)               Predicted d (pC/N)
+JVASP-48166                                                          390.29                        11.942
+JVASP-48311                                                          33.441                        18.666
+JVASP-15432                                                          5.9831                        20.287
+JVASP-53082                                                          27.682                        28.557
+JVASP-1174                                                           116.68                          11.3
+JVASP-9449                                                           3.1341                        4.6768
+JVASP-11485                                                          5.0856                        10.016
+JVASP-12495                                                          2.5956                        10.134
+JVASP-37782                                                          4.1164                        9.2022
+JVASP-40499                                                          4.7719                        6.4677
+
+
+
+
+                                                       24
+
+
+T27 — Training, validation and reserved-set generalization
+T27 — Training, validation and reserved-set generalization.
+model       Dev refit MAE       CV MAE (pC/N) Reserve MAE                    CV SD (pC/N)       Reserve-training gap (pC/N)
+            (pC/N)                            (pC/N)
+RBF SVR                 28.65            29.918                     25.182              0.964                                   -3.468
+Table T27 — Generalization of the selected model. Development, cross-validation and reserved-set
+errors are compared to assess whether the selected model generalizes beyond its training data. A large
+increase in error would indicate possible overfitting or differences between material populations. The
+reserved set was not used to select hyperparameters.
+
+4.7 Evaluation metrics — 4%
+MAE is the main metric for regression as it measures the average prediction difference in pC/N - RMSE
+weights larger errors more heavily which is useful if interested in understanding materials with some of
+the largest predictions - R² gives an idea of how well the model predictions differed from the baseline of
+just predicting the mean - Spearman correlation gives us an idea about how well the model is predicting
+the ordering
+For classification tasks, precision is important because we want to make sure we shortlist promising
+materials and not go through unnecessary steps. Recall is important because we don’t want to miss any
+high-response materials (since investigating those is valuable!). F1 is the harmonic mean between
+precision and recall. To tell if the methods do a better job at screening candidate materials, the models
+train on random, majority-class and median [target response] sub-sampling baselines.
+
+T12 — Classification accuracy, precision and recall
+T12 — Classification accuracy, precision and recall. — panel A
+model              CV precision              CV recall                  CV F1                 reserve precision       reserve recall
+Majority                                0                           0                    0                        0                    0
+Logistic                          0.18256                  0.70476                  0.28866                0.18095             0.90476
+Gaussian NB                       0.24275                  0.30688                  0.25757                0.20455             0.42857
+KNN                               0.11111                0.0092593                 0.017094                       0                    0
+Random forest                     0.31091                  0.22063                  0.25584                  0.625             0.47619
+SVM                               0.20024                  0.69259                  0.30925                0.17045             0.71429
+T12 — Classification accuracy, precision and recall. — panel B
+model                           reserve F1                     TN                  FP                 FN                  TP
+Majority                                                   0                 282                  0               21                   0
+Logistic                                           0.30159                   196                 86                   2                19
+Gaussian NB                                        0.27692                   247                 35               12                   9
+KNN                                                        0                 282                  0               21                   0
+Random forest                                      0.54054                   276                  6               11                   10
+SVM                                                0.27523                   209                 73                   6                15
+
+4.8 Results — 4%
+T05 compares all 11 primary regression configurations using the same ten predictors, composition-
+grouped folds, reserved population and evaluation metrics. The median regressor establishes the
+baseline. Models are selected using development cross-validation MAE, while reserved-set results
+provide a retrospective assessment of generalization.
+
+
+
+                                                                25
+
+
+4.9 Analysis and interpretation — 5%
+The extrapolation experiment asks an even harder question: whether we can find materials predicted to
+have an piezoelectric charge coefficient above 400 pC/N given only data that attained a much lower
+response. I do not include any of the groups present in the high-response training set. For the numerical
+extrapolation task, the test set consists of just the most extreme data; for the screening task, I combine
+this with a held-out portion of the regular data and consider some of the shortlisted candidates. For all
+tasks, I fit the models using default hyperparameters (I do not do any tuning) and I use expected ranking
+to break ties in the extrapolation budget (I do not use any arbitrary ordering). Figure 8 shows the absolute
+extreme error and Figure 9 shows the recovery.
+Ridge recovered approximately 89.5% of exceptional materials at a 50% screening budget, compared
+with approximately 50.2% expected from random selection. However, its precision of 10.7% indicates
+that most shortlisted materials were not exceptional. RBF SVR produced an extreme-response RMSE of
+1,255.41 pC/N, demonstrating poor numerical extrapolation. These results support using machine
+learning for preliminary ranking rather than replacing physical calculations or experimental validation.
+
+T13 — Extrapolation to exceptional material responses
+T13 — Extrapolation to exceptional material responses.
+model           MAE (pC/N)         RMSE (pC/N)      R2                  Spearman               Maximum prediction
+                                                                                               (pC/N)
+Median                    1099.5           1261.8             -3.1541 NaN                                      8.9951
+Ridge                     1075.2           1241.3             -3.0203               0.10526                    59.749
+Lasso                     1077.4           1241.7             -3.0226               0.39649                    44.367
+KNN                       1076.7           1243.2             -3.0326              0.043879                    61.458
+Random forest             1062.4            1232              -2.9599              -0.059675                   74.281
+RBF SVR                   1089.6           1255.4             -3.1119               -0.22456                   38.288
+Linear SVR                1094.2           1257.9             -3.1284               -0.14737                   19.381
+
+
+
+
+                                                         26
+
+
+F08 — Extrapolation
+F08 — Extrapolation: demonstrates the difficulty of predicting exceptionally high piezoelectric responses.
+
+
+
+
+Extrapolation: Models were trained on 1,505 materials below 400 pC/N and tested on 19 exceptional
+materials ranging from 416.58 to 2,646.32 pC/N.Constant predictions produce undefined Spearman
+correlations (NaN), indicating no ranking ability. MAE and RMSE remain valid evaluation metrics.
+The scarcity of exceptional materials limits confidence in extrapolation and motivates candidate
+screening rather than direct numerical prediction.
+
+T14 — Candidate screening and recovery efficiency
+T14 — Candidate screening and recovery efficiency.
+model           budget          selected         expected hits    recall             precision              random expected
+                                                 incl ties                                                  recall
+Median                    0.1              32            1.918             0.10095               0.059937             0.10095
+Median                   0.25              80            4.795             0.25237               0.059937             0.25237
+Median                    0.5              159             9.53            0.50158               0.059937             0.50158
+Ridge                     0.1              32                4             0.21053                  0.125             0.10095
+Ridge                    0.25              80               13             0.68421                 0.1625             0.25237
+Ridge                     0.5              159              17             0.89474                0.10692             0.50158
+Lasso                     0.1              32                3             0.15789                0.09375             0.10095
+Lasso                    0.25              80               13             0.68421                 0.1625             0.25237
+Lasso                     0.5              159              17             0.89474                0.10692             0.50158KNN                       0.1              32                3             0.15789                0.09375             0.10095
+KNN                      0.25              80               11             0.57895                 0.1375             0.25237
+KNN                       0.5              159              18             0.94737                0.11321             0.50158
+Random forest             0.1              32                6             0.31579                 0.1875             0.10095
+Random forest            0.25              80               13             0.68421                 0.1625             0.25237
+
+
+
+                                                             27
+
+
+model           budget          selected         expected hits   recall              precision               random expected
+                                                 incl ties                                                   recall
+Random forest             0.5              159              15             0.78947                 0.09434              0.50158
+RBF SVR                   0.1              32                7             0.36842                 0.21875              0.10095
+RBF SVR                  0.25              80               11             0.57895                  0.1375              0.25237
+RBF SVR                   0.5              159              14             0.73684                 0.08805              0.50158
+Linear SVR                0.1              32                2             0.10526                  0.0625              0.10095
+Linear SVR               0.25              80               11             0.57895                  0.1375              0.25237
+Linear SVR                0.5              159              13             0.68421                0.081761              0.50158
+
+F09 — Candidate screening
+F09 — Candidate screening: evaluates the recovery of promising materials within a limited screening budget.
+
+
+
+
+Candidate-level rediscovery and independent scientific context
+Ridge shortlist inclusion at 50% for mixed protocol does not correspond to compounds that show up in
+the budget curve. Refit ridge with fixed regularization strength under the mixed protocol. Which
+compounds make it in the final shortlist? What are their JIDs? Look up reference compound records.
+Verify target provenance before making scientific recommendations.
+
+T23 — Recovery of exceptional materials
+T23 — Recovery of exceptional materials. — panel A
+jid                             formula                 Max d (pC/N)       E hull (eV/atom)       Band gap       Shear modulus
+                                                                                                  (eV)           (GPa)
+JVASP-37097                     Sc2MnSi                           1163.8                 3.0903              0             6.34
+JVASP-12172                     CrP2S7                            1312.7                 2.8462              0            14.23
+JVASP-8508                      MnSnAu                            2009.1                 1.5157              0            -2.94
+JVASP-12064                     VO2                                  447                 1.9325              0            54.11
+JVASP-50620                     LiCoS2                            556.68                 1.7382         0.579             35.26
+
+
+                                                             28
+
+
+jid                        formula                  Max d (pC/N)       E hull (eV/atom)          Band gap       Shear modulus
+                                                                                                 (eV)           (GPa)
+JVASP-5701                 CuAsSe2                            921.43                   1.1633          0.576             14.82
+JVASP-11314                CaFeF4                             1068.5                         0          0.03             34.31
+JVASP-40778                SrTePd                             839.76                   0.2324          0.129              17.8
+JVASP-8532                 InAgTe2                             814.1                   0.2071           0.03             13.47
+JVASP-12809                Ag3BO3                             1013.1                   1.6373               0             7.69
+JVASP-18465                Ag3BO3                             616.04                   1.6373               0              7.7
+JVASP-34182                NiP3O9                             2646.3                   2.8504               0            28.26
+JVASP-56798                HoSbPd                             1003.5                   1.1484          0.434              2.48
+JVASP-8639                 CrHO2                              2412.3                    2.611          1.113             99.15
+JVASP-12188                AuClO2                             416.58                   1.3204          0.844             15.19
+JVASP-29284                SnP2S6                             1527.6                   2.2974          1.038              0.89
+JVASP-29180                Te4Mo3WSe4                         1065.1                   3.5383          0.473             20.47
+JVASP-28585                Mo3WSe4S4                          704.01                   3.9049          0.594             29.97
+JVASP-34221                LiGeBO4                            523.94                   2.2556          2.808             57.49
+T23 — Recovery of exceptional materials. — panel B
+jid                            predicted d (pC/N)        rank (min         shortlist probability     exceptional
+                                                         tie)
+JVASP-37097                                     49.659                 9                           1 True
+JVASP-12172                                     43.072             15                              1 True
+JVASP-8508                                      42.374             18                              1 True
+JVASP-12064                                     40.361             22                              1 True
+JVASP-50620                                     35.806             34                              1 True
+JVASP-5701                                      35.653             35                              1 True
+JVASP-11314                                     32.345             46                              1 True
+JVASP-40778                                     32.279             47                              1 True
+JVASP-8532                                      31.238             51                              1 True
+JVASP-12809                                     30.919             55                              1 True
+JVASP-18465                                     30.915             56                              1 True
+JVASP-34182                                     29.452             72                              1 True
+JVASP-56798                                     29.443             73                              1 True
+JVASP-8639                                      28.669             84                              1 True
+JVASP-12188                                     28.022             94                              1 True
+JVASP-29284                                     27.606             103                             1 True
+JVASP-29180                                     24.268             148                             1 True
+JVASP-28585                                     23.371             163                             0 True
+JVASP-34221                                     21.613             184                             0 True
+
+T24 — Reference materials and physical properties
+T24 — Reference materials and physical properties.
+jid                           formula                spg number             Max d (pC/N)             Max e (C/m²)
+JVASP-110                     BaTiO3                                   99                   2.7805                     0.37097
+JVASP-1195                    ZnO                                   186                      11.52                     0.78746
+JVASP-1240                    LiNbO3                                161                     4.2325                     0.62261
+
+
+                                                         29
+
+
+jid                            formula             spg number         Max d (pC/N)            Max e (C/m²)
+JVASP-39                       AlN                              186                  2.9423                  0.41906
+JVASP-41                       SiO2                             154                  4.5939                  0.15946
+JVASP-30                       GaN                              186                  6.2504                    1.043
+Candidate-level investigation (T23–T24). For the materials that passed the screening, SnP₂S₆
+(JVASP-29284) was ranked 103rd out of 317 predictions with an unnormalised predicted value of 27.61
+pC/N versus the actual value of 1,527.64 pC/N. The reported energy above hull of 2.2974 eV/atom raises
+a substantial stability concern. Together with theunusually low shear modulus, this motivates verification
+of the computational record before considering the material for practical applications.
+Figures 8–9, T13–T14. The 19 extreme exceptional examples correspond to outputs around 416.58–
+2,646.32 pC/N out of the 1,505 examples in the below-400 pC/N training set. For the other models on
+this subset of the training data, I find that Ridge does an average of 89.5% (10.7% precision) of the jobs
+(159 examples in the budget) that result in one of the 19 exceptional activities, KNN does an average of
+90% (10% precision), and random chance does 50.2% of the jobs (meaning the recall goal of 80% can
+be met retroactively, but the precision isn’t very high, which isn’t sufficient to call this a success story for
+the method). RBF SVR results in a worst-case RMSE of 1255.41 pC/N with a max output of 38.29 pC/N.
+Thus Figures 8 and 9 demonstrate that this approach can be useful for the ranking problem, but one
+should be careful about extrapolating to other problems or regimes.
+
+4.10 Engineering conclusions and confidence — 3%
+Ridge recovered approximately 89.5% of exceptional materials at a 50% screening budget, compared
+with approximately 50.2% expected from random selection. However, its precision of 10.7% indicates
+that most shortlisted materials were not exceptional. RBF SVR produced an extreme-response RMSE of
+1,255.41 pC/N, demonstrating poor numerical extrapolation. These results support using machine
+learning for preliminary ranking rather than replacing physical calculations or experimental validation.
+Based on the limited number of exceptions, modest level of significance of the improvement in MAE,
+uncertainty due to the large SD of the MAE and the reserved test set, and unknown conversion factor, we
+cannot infer anything conclusively about the intrinsic superior performance of the picks of materials.
+Further mechanical studies are warranted to get more reliable information. Computing just a simple
+benchmark like this to whittle down the search space for further studies is probably justifiable. Maybe
+even studies that will help find properties too!
+
+4.11 Limitations and improvements — 2%
+T15 shows known extremely high responses for previously screened compounds. There are some error
+flags – some compounds have band gap of zero, high energy above hull, questionable stability, etc. T16
+compares materials containing Pb. Being a Pb-bearing compound does not make a material safer. T15
+and T16 are meant to be verification flags not a proof of the material’s stability, toxicity, etc. In case of
+new data, apart from performance (like extremely high responses), it is useful to know about temperature
+conditions, exposure conditions, wear and tear, fatigue, loss in dieslectric, etc. The exported data does
+not have individual components of stress, strain, dielectric response, mechanical properties, wear and
+tear, fatigue, devices where used, etc. It will be nice to have tensor under periodic relaxations, crystal
+structure, mechanical loss, fatigue limit, temp range of usage, environmental conditions, high performing
+compounds (not used in the construction of the training data), lead-free alternatives, etc. Before making
+recommendations on the efficacy of certain structural families, I would first make sure that I am looking at
+compounds belonging to those families.
+
+
+
+
+                                                       30
+
+
+T15 — Physical properties of exceptional materials
+T15 — Physical properties of exceptional materials. — panel A
+jid                         formula                  spg number Max d (pC/N)         Band gap       E hull (eV/atom)
+                                                                                     (eV)
+JVASP-34182                 NiP3O9                             146       2646.3                 0                   2.8504
+JVASP-8639                  CrHO2                               31       2412.3           1.113                      2.611
+JVASP-8508                  MnSnAu                             216       2009.1                 0                   1.5157
+JVASP-29284                 SnP2S6                             146       1527.6           1.038                     2.2974
+JVASP-12172                 CrP2S7                              5        1312.7                 0                   2.8462
+JVASP-37097                 Sc2MnSi                            216       1163.8                 0                   3.0903
+JVASP-11314                 CaFeF4                              46       1068.5            0.03                         0
+JVASP-29180                 Te4Mo3WSe4                         156       1065.1           0.473                     3.5383
+JVASP-12809                 Ag3BO3                             155       1013.1                 0                   1.6373
+JVASP-56798                 HoSbPd                             216       1003.5           0.434                     1.1484
+JVASP-5701                  CuAsSe2                            160       921.43           0.576                     1.1633
+JVASP-40778                 SrTePd                             216       839.76           0.129                     0.2324
+JVASP-8532                  InAgTe2                            122           814.1         0.03                     0.2071
+JVASP-28585                 Mo3WSe4S4                          156       704.01           0.594                     3.9049
+JVASP-18465                 Ag3BO3                             155       616.04                 0                   1.6373
+JVASP-50620                 LiCoS2                             160       556.68           0.579                     1.7382
+JVASP-34221                 LiGeBO4                             42       523.94           2.808                     2.2556
+JVASP-12064                 VO2                                 1             447               0                   1.9325
+JVASP-12188                 AuClO2                              20       416.58           0.844                     1.3204
+T15 — Physical properties of exceptional materials. — panel B
+jid                               Bulk modulus (GPa) Shear modulus           poisson                Pb in formula
+                                                     (GPa)
+JVASP-34182                                     34.73                28.26                  0.17 False
+JVASP-8639                                     134.21                99.15                  0.21 False
+JVASP-8508                                       80.2                -2.94                  0.51 False
+JVASP-29284                                      2.33                 0.89                 -0.07 False
+JVASP-12172                                     25.31                14.23                  0.31 False
+JVASP-37097                                    108.07                 6.34                  0.47 False
+JVASP-11314                                     80.46                34.31                  0.32 False
+JVASP-29180                                     29.12                20.47                  0.22 False
+JVASP-12809                                     93.46                 7.69                  0.48 False
+JVASP-56798                                     75.93                 2.48                  0.49 False
+JVASP-5701                                       47.8                14.82                  0.41 False
+JVASP-40778                                     55.37                 17.8                  0.37 False
+JVASP-8532                                      39.68                13.47                  0.36 False
+JVASP-28585                                     42.86                29.97                  0.22 False
+JVASP-18465                                      93.7                  7.7                  0.48 False
+JVASP-50620                                          77              35.26                  0.39 False
+JVASP-34221                                    104.79                57.49                  0.45 False
+JVASP-12064                                     58.92                54.11                  0.21 False
+
+
+
+                                                          31
+
+
+jid                                Bulk modulus (GPa) Shear modulus                    poisson                Pb in formula
+                                                      (GPa)
+JVASP-12188                                         30.16                      15.19                   0.39 False
+
+T16 — Lead content and piezoelectric response
+T16 — Lead content and piezoelectric response.
+Pb                    count            median                            mean                           max
+                  0             1508                            9.1874                        35.318                          2646.3
+                  1               26                            8.8516                        37.025                          213.12
+
+T17 — Electrical properties and estimated generated power
+T17 — Electrical properties and estimated generated power. — panel A
+scenario                         d pC N      relative epsilon     compliance m2 N           dCN               eps F m
+High d / high permittivity             400               2000                      2e-11             4e-10              1.7708e-08
+Lower d / low permittivity             180                  150                    4e-11            1.8e-10             1.3281e-09
+T17 — Electrical properties and estimated generated power. — panel B
+scenario                        g Vm N             dg Pa inv                 k2              Cp F                   Q peak C
+High d / high permittivity             0.022588                 9.0353e-12         0.45176             1.7708e-09             4e-08
+Lower d / low permittivity               0.13553                2.4395e-11         0.60988             1.3281e-10          1.8e-08
+T17 — Electrical properties and estimated generated power. — panel C
+scenario                          Voc peak V       stored J                     R opt ohm                matched power W
+High d / high permittivity                22.588                  4.5176e-07                1.7975e+07                  7.0963e-06
+Lower d / low permittivity                135.53                  1.2198e-06                2.3967e+08                   1.916e-05
+
+F10 — Electrical power comparison
+F10 — Electrical power comparison: demonstrates why charge coefficients alone are insufficient for material
+selection.
+
+
+
+
+                                                            32
+
+
+F14 — Electrical equivalent circuit
+F14 — Electrical equivalent circuit: connects material properties to practical energy-harvesting considerations.
+
+
+
+
+Figure 10 and T17 demonstrate why the maximum piezoelectric charge coefficient alone is insufficient for
+selecting energy-harvesting materials. Under the same prescribed sinusoidal force, geometry and
+frequency, the hypothetical material with a charge coefficient of 400 pC/N produces approximately 7.10
+µW, while the material with a lower coefficient of 180 pC/N produces approximately 19.16 µW because of
+its lower permittivity.
+The result demonstrates that material rankings can change when electrical properties are considered. It
+does not imply that a lower charge coefficient always produces greater power. The calculation assumes
+an ideal current source, capacitive behavior and matched resistive loading. Mechanical losses, dielectric
+losses, rectification, fatigue and actual vibration conditions are not included. Figure 14 illustrates the
+equivalent circuit and additional practical leakage considerations.
+Figure 14 represents the piezoelectric element using a Norton equivalent circuit consisting of a current
+source, parallel capacitance and leakage resistance. The load represents the idealized AC power
+calculation, while the rectifier and storage system illustrate practical power-conditioning requirements.
+
+Supplementary directional CNN and physics constraints (separate tensor-eligible population)
+The next configuration that we try is the CNN that takes either pre-computed tensor maps (e.g. the 8×16
+compliance maps, note Tensor CNN) as input and regresses to a scalar quantity (i.e. does one unit in the
+final dense layer) or regresses to a tensor (not truly tensor-constrained though since we’re not back-
+projecting to check that each of the components of the predicted tensor are related to the actual tensor
+components in any way!). If we force together the tabular samples by averaging them before passing to
+the CNN then this is a hybrid CNN! Note that we haven’t correctly associated the file names with the
+tabular and tensor maps for one of these architectures! The grouped CV performance metrics were:
+tabular RBF: 20.83, map-based RBF: 20.73, hybrid CNN: 20.85 and tensor-constrained CNN: 23.64.
+Note that these spreads within the folds are much smaller than the actual values! Doing an extrapolation
+run (Extreme RMSE loss) over the Tensor CNN note samples gave an RMSE of 1375.46 pC/N but we’re
+really extrapolating to just 10 points! It looks like enforcing the algebraic relationship d = e·S wasn’t
+necessary to get good performance!
+
+4.12 Supplementary CNN and Physics-Based Investigation
+In a supplementary study we investigated, if incorporating directional compliance representations might
+increase the predictive accuracy in order to predict the piezoelectric response. We therefore compared
+tabular RBF SVR, tensor-map RBF SVR, hybrid CNN and CNN predicting a tensor itself.
+
+                                                         33
+
+
+We find that none of the CNN methods give significant improvements over the RBF based SVR methods
+(CV MAE values of 20.83, 20.73, 20.85 and 23.64 pC/N respectively).
+The tensor output CNN architecture has the d = eS relationship incorporated into it. The tensor output
+does not guarantee that the individual components of the output tensor are physically meaningful
+however since the CNN was not compared to the true e tensor so further investigation is required.
+The materials used for this investigation were different from those used in T05, so it is not meaningful to
+compare the results presented here with those in T05.
+
+F15 — Directional compliance maps
+F15 — Directional compliance maps: visualizes mechanical anisotropy and the structured inputs used by the CNN.
+
+
+
+
+Figure F15 — Directional compliance maps.
+The maps illustrate how mechanical compliance varies with loading direction. Differences in the
+distributions reflect differences in directional mechanical behavior.
+The CNN investigates whether these patterns provide useful predictive information beyond conventional
+numerical features. However, the maps represent mechanical compliance rather than direct
+measurements of piezoelectric response.
+
+CNN Architecture and Physics-Based Regression
+The hybrid CNN combines two input branches:
+- Convolutional layers extract patterns from directional
+compliance maps.
+- Dense layers process numerical material descriptors.
+Pooling reduces the dimensionality of the extracted features, while dropout reduces the risk of overfitting.
+The tensor-output CNN additionally incorporates the piezoelectric constitutive relationship:
+                                                    d = eS
+where:
+- e is the piezoelectric stress tensor (C/m²).
+- S is the elastic compliance tensor (Pa⁻¹).
+- d is the piezoelectric charge tensor (C/N).
+The maximum absolute tensor component is used as the scalar prediction.
+
+
+
+
+                                                      34
+
+
+Because the model is trained using scalar target values, the individual predicted tensor components are
+not independently validated. The constitutive relationship therefore provides an algebraic constraint
+rather than proof of complete physical consistency.
+
+T28 — CNN and conventional regression performance
+T28 — CNN and conventional regression performance.
+Model                                        CV MAE (pC/N)            CV SD (pC/N)            CV RMSE (pC/N)
+Hybrid CNN                                                   21.018                  2.5507                    124.81
+Tabular RBF SVR                                              21.136                  2.5942                    124.64
+Map-summary RBF SVR                                          21.205                  2.9923                    124.47
+Tensor-output CNN                                            22.032                  3.7157                    124.15
+
+F16 — CNN model comparison
+F16 — CNN model comparison: evaluates whether directional information and convolutional layers improve
+predictive accuracy relative to conventional regression.
+
+
+
+
+CNN Results and Engineering Interpretation
+Table T28 compares the conventional and CNN-based models using identical composition-grouped
+validation folds.
+Figure F16 illustrates the mean cross-validation MAE and standard deviation across the three folds.
+The comparison evaluates whether directional compliance information improves predictive performance
+and whether the additional complexity of convolutional layers is justified.
+If the CNN improvement is small relatively speaking to the variability between folds, then it does not
+appear like there’s a significant predictive advantage using the CNN. variation, the results do not
+establish a clear predictive advantage over conventional regression.
+The tensor-output model additionally investigates whether incorporating the constitutive relationship d =
+eS improves scalar prediction. However, individual tensor components require independent validation
+before the model can be considered physically reliable.
+
+
+
+
+                                                     35
+
+
+These results apply only to the tensor-eligible population and are therefore evaluated separately from the
+primary regression experiments in T05.
+Hybrid CNN Combining directional maps and tabular properties achieved the lowest average error. The
+hybrid CNN achieved the lowest average MAE, partially supporting the hypothesis that directional
+mechanical information may improve prediction. However, overlapping error bars indicate that a
+meaningful performance advantage has not been established.
+The tensor-output CNN performed slightly worse despite incorporating the physical relationship d=eS.
+This does not invalidate the constitutive equation but suggests that mechanical compliance and indirect
+tensor supervision may be insufficient to characterize electromechanical coupling.
+
+
+
+
+                                                   36
+
+
+5. Conclusions and Future Work
+My initial question evolved from the potential of harvesting energy to whether models can prioritize
+materials. The research demonstrates that machine learning can support preliminary piezoelectric
+material screening, but its ability to predict exceptional responses remains limited.
+1. RBF SVR improved typical prediction accuracy relative to the median baseline (T05).
+2. Shear and bulk modulus were negatively associated with piezoelectric response, although additional
+mechanical features provided limited predictive improvement (Figure 2, T04).
+3. Ridge recovered approximately 89.5% of exceptional materials at a 50% screening budget, supporting
+its potential as a preliminary ranking tool (Figure 9, T14).
+4. Extreme-response prediction remained unreliable, with RBF SVR producing an RMSE of 1,255.41
+pC/N (Figure 8, T13).
+5. Charge coefficients alone can be deceiving if one neglect the effect of other parameters; we saw that
+materials with lower permittivity values ended up on the top positions according to charge coefficients-
+based only model (Figure 10, T17).
+Therefore, machine learning should be used to prioritize materials for further investigation rather than
+independently determine their suitability for energy-harvesting devices.
+
+5.2 Next experiment — 3%
+The next experiment would compare RBF SVR and Ridge regression to a crystal graph neural network
+using verified crystal structures with composition-consistent validation sets.
+Using a crystal graph nueral network with the same composition splits, I want to know whether including
+information about atomic structure and bonding into RBF SVR and Ridge regression with crystal graph
+improves things. Evalute the test using MAE, extreme-response RMSE and recall at a fixed screening
+budget.
+The experiment follows from the limited improvement obtained through additional tabular features and
+the poor extrapolation performance observed in Figures 8–9.
+None of the single feature RBFs (neither historical 3-feature RBF nor 10-feature RBF) performed well in
+terms of MAE: median MAE improvement is moderate but MAE is still very poor (> 400) especially for
+extreme predictions. Some moduli (shear and bulk) seem to contain some info about the response, but
+including more features beyond the core ones does not add much. Diretional compliance CNNs do not
+seem to perform significantly better than simpler models. Consistent with the main finding, just knowing
+that a material has a high max. charge coefficient is probably not very useful (i.e. this criterion will already
+have focussed the list on only a very limited set of materials): the illustrative electrical model shows that
+knowing the permitivity can change the relative values (and thus the relative material order) significantly.
+
+5.3 Open questions — 2%
+What physical trends do exceptionally large coefficients correlate with (e.g. soft modes, polarization,
+compliance, … and how much is due to numerical, phase or exporting issues)? - Can we improve
+performance on unseen families using structural information? - Which materials are most effective after
+power losses at (e.g. vibration, force, displacement, …) drive and how much does predicted lifetime
+influence this?
+Lastly, while some of these materials exhibit unusually large piezoelectric responses The negative
+mechanical-property correlations raise the question weather this may be tied to some particular structural
+
+
+                                                      37
+
+
+aspect (e.g. soft vibrational modes), and while the poor extrapolation performance of some of these
+descriptors leads us to wonder if more structural descriptors could help for unseen material families, we
+are surprised to see that some of the materials that were highly ranked in the original study are actually
+at the bottom of the rankings here, after account is taken of all the losses mentioned.
+It raises the question of which materials would give the largest contribution to the piezoelectric voltage
+after subtracting the losses due to the dielectric, mechanical and electrical responses.
+
+5.4 Dataset improvement
+Expand the dataset with more potentially useful materials (thereby: different chemical composition, same
+crystal family, verified tensor validity, DFPT, phonon dispersion relations with eigenvectors, Born
+effective charges, …) and perform several repetitions of the experiments with some sort of uncertainty
+estimate included. Gather information on losses as functions of frequency and temperature, as well as
+full device level experiments (under dynamic, fatigue, operation conditions, and load), and costs (toxicity,
+environmental impact of extraction, of recycling, …, cost of fabrication, cost of recycled materials,
+lifespan, …) and obtain abundance numbers and check for any financing considerations (Pareto
+optimality, …)
+
+
+
+
+                                                     38
+
+
+6. Figures, Visuals and References
+Figure numbers are preserved consistently across notebook and report; Tables identify units in column
+names or accompanying text, and full machine-readable values accompany the notebook.The following
+figures were selected to communicate statistical findings, evaluate model performance and demonstrate
+their relevance to piezoelectric material selection.
+
+Figure inventory
+Figure       Description and Engineering Significance
+F01          Target distribution: demonstrates skewness, motivating MAE and a median baseline.
+F02          Mechanical-property correlations: identifies relationships that guide feature selection.
+F03          Training and validation errors: evaluates overfitting and generalization.
+F04          Feature comparison: evaluates whether additional material properties justify their computational cost.
+F05          Regularization paths: demonstrates how regularization affects coefficients and model complexity.
+F06          Principal component analysis: evaluates dimensionality reduction and retained variance.
+F07          Residual analysis: identifies prediction errors and limitations in model performance.
+F08          Extrapolation: demonstrates the difficulty of predicting exceptionally high piezoelectric responses.
+F09          Candidate screening: evaluates the recovery of promising materials within a limited screening budget.
+F10          Electrical power comparison: demonstrates why charge coefficients alone are insufficient for material selection.
+F11          Feature importance: identifies material properties that influence model predictions.
+F12          Predictor correlations: identifies feature redundancy, motivating regularization and PCA.
+F13          Actual versus predicted values: evaluates prediction accuracy and systematic deviations.
+F14          Electrical equivalent circuit: connects material properties to practical energy-harvesting considerations.
+F15          Directional compliance maps: visualizes mechanical anisotropy and the structured inputs used by the CNN.
+F16          CNN model comparison: evaluates whether directional information and convolutional layers improve predictive
+             accuracy relative to conventional regression.
+
+6.2 Tables
+Table inventory
+Table             Description and Significance
+T00               Data partitioning and leakage prevention.
+T01               Dataset quality, missing values and variable types.
+T02               Descriptive statistics and feature distributions.
+T03               Correlations between material properties and target.
+T04               Hypothesis testing and statistical significance.
+T05               Regression accuracy, generalization and runtime.
+T06               Hyperparameter configurations and performance.
+T07               Predictive contribution of feature groups.
+T08               Regularization and model complexity.
+T09               PCA and retained variance.
+T10               Feature contributions to principal components.
+T11               Prediction errors across response ranges.
+T12               Classification accuracy, precision and recall.
+T13               Extrapolation to exceptional material responses.
+
+
+
+                                                                   39
+
+
+Table          Description and Significance
+T14            Candidate screening and recovery efficiency.
+T15            Physical properties of exceptional materials.
+T16            Lead content and piezoelectric response.
+T17            Electrical properties and estimated generated power.
+T21            Historical model performance verification.
+T22            Feature importance and model interpretation.
+T23            Recovery of exceptional materials.
+T24            Reference materials and physical properties.
+T25            Target skewness, variability and extreme values.
+T26            Performance improvements through hyperparameter tuning.
+T27            Training, validation and reserved-set generalization.
+T28            CNN and conventional regression performance.
+T29            Actual versus predicted reserved-set responses.
+
+6.4 Scholarly citations
+The NIST study provides the DFT/DFPT methodology, the crystallographic reference establishes
+symmetry restrictions, bridge field studies establish the engineering context, and CGCNN literature
+supports the proposed structural approach. The reference links below are clickable within Jupyter.
+
+References
+[1] K. Choudhary et al., “High-throughput density functional perturbation theory and machine learning
+predictions of infrared, piezoelectric, and dielectric responses,” npj Computational Materials, 6, 64, 2020.
+https://doi.org/10.1038/s41524-020-0337-2
+[2] NIST, JARVIS-DFT. https://www.nist.gov/programs-projects/jarvis-dft. Data: professor-provided
+jarvis_piezo (3).csv; exact export query and release not supplied.
+[3] H. Klapper and Th. Hahn, “Piezoelectricity,” International Tables for Crystallography, §3.2.2.6.
+https://onlinelibrary.wiley.com/iucr/itc/Ac/ch3o2v0001/sec3o2o2o6/
+[4] L. Guo, H. Wang, J. Braley and G. Venkiteela, “Field Evaluation of Piezoelectric Energy Harvesters on
+Bridge Structure,” Machines, 11(4), 462, 2023. https://doi.org/10.3390/machines11040462
+[5] Y. Yoshida, Y. Kobayashi and T. Uchimura, “Development of the Monitoring System That Operates
+with the Power Generated from the Bridge Vibration,” JSCE, 2014.
+https://doi.org/10.2208/jscejseee.70.282
+[6] T. Xie and J. C. Grossman, “Crystal Graph Convolutional Neural Networks for an Accurate and
+Interpretable Prediction of Material Properties,” Physical Review Letters 120, 145301, 2018.
+https://doi.org/10.1103/PhysRevLett.120.145301
+[7] N. Tuchinda, ENGR 301
+[8] USNISTGOV/JARVIS, issue #340, user-reported tensor export discrepancy (not a definitive
+correction). https://github.com/usnistgov/jarvis/issues/340
+
+
+
+
+                                                               40
